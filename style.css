@@ -54,7 +54,7 @@ pre b{color:var(--sky);font-weight:500}pre em{color:#8fb4ff;font-style:normal}
 @keyframes bob{50%{margin-top:-12px}}
 .avatar{position:absolute;right:20px;top:-10px;width:92px;height:92px;border-radius:50%;padding:3px;background:conic-gradient(var(--blue),var(--sky),var(--blue));transform:translateZ(110px);box-shadow:0 0 36px rgba(47,107,255,.6);overflow:hidden}
 .avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
-.avatar span,.ring span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--navy);font:800 1.5rem var(--head)}
+.avatar img,.ring img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:center 28%}.avatar span,.ring span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--navy);font:800 1.5rem var(--head)}
 /* sections */
 .section{max-width:1180px;margin:auto;padding:90px clamp(18px,5vw,48px)}
 .head{margin-bottom:40px}.head h2{font-size:clamp(1.9rem,4vw,2.8rem);letter-spacing:-.02em}.head p{color:var(--muted);margin:10px 0 0}

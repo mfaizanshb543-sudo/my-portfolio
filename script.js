@@ -1,126 +1,156 @@
 (function () {
   'use strict';
+
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
 
   /* Header state + mobile menu */
   var header = $('.site-header'), nav = $('#nav'), btn = $('#menuBtn');
-  function onScroll() { header.classList.toggle('scrolled', window.scrollY > 30); }
-  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
-  function setMenu(open) { nav.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); }
-  btn.addEventListener('click', function () { setMenu(!nav.classList.contains('open')); });
-  $$('a', nav).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+  function onScroll() {
+    if (header) header.classList.toggle('scrolled', window.scrollY > 30);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  function setMenu(open) {
+    if (!nav || !btn) return;
+    nav.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  }
+  if (btn && nav) {
+    btn.addEventListener('click', function () { setMenu(!nav.classList.contains('open')); });
+    $$('a', nav).forEach(function (a) {
+      a.addEventListener('click', function () { setMenu(false); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') setMenu(false);
+    });
+  }
 
   /* Typed text effect */
-  var phrases = ['I build responsive websites.', 'I write clean HTML, CSS & JavaScript.', 'I explore AI & automation with Python.'];
+  var phrases = [
+    'I build responsive websites.',
+    'I write clean HTML, CSS & JavaScript.',
+    'I explore AI & automation with Python.'
+  ];
   var out = $('#typed'), p = 0, c = 0, del = false;
   function type() {
+    if (!out) return;
     var word = phrases[p];
     if (reduce) { out.textContent = word; return; }
     out.textContent = word.slice(0, c);
-    if (!del && c === word.length) { del = true; return setTimeout(type, 1600); }
-    if (del && c === 0) { del = false; p = (p + 1) % phrases.length; }
+    if (!del && c === word.length) {
+      del = true;
+      return window.setTimeout(type, 1600);
+    }
+    if (del && c === 0) {
+      del = false;
+      p = (p + 1) % phrases.length;
+    }
     c += del ? -1 : 1;
-    setTimeout(type, del ? 30 : 60);
+    window.setTimeout(type, del ? 30 : 60);
   }
   type();
 
   /* Scroll reveal + skill bars */
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      e.target.classList.add('in');
-      var bar = $('.bar i', e.target);
-      if (bar) bar.style.width = bar.dataset.level + '%';
-      io.unobserve(e.target);
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in');
+        var bar = $('.bar i', e.target);
+        if (bar) bar.style.width = bar.dataset.level + '%';
+        io.unobserve(e.target);
+      });
+    }, { threshold: 0.15 });
+    $$('.reveal').forEach(function (el, i) {
+      el.style.transitionDelay = (i % 3) * 90 + 'ms';
+      io.observe(el);
     });
-  }, { threshold: 0.15 });
-  $$('.reveal').forEach(function (el, i) { el.style.transitionDelay = (i % 3) * 90 + 'ms'; io.observe(el); });
+  } else {
+    $$('.reveal').forEach(function (el) { el.classList.add('in'); });
+  }
 
-  /* 3D tilt: hero scene and project cards */
+  /* 3D tilt */
   var scene = $('#scene'), orbit = $('.orbit');
   if (!reduce && window.matchMedia('(hover: hover)').matches) {
-    scene.addEventListener('pointermove', function (e) {
-      var b = scene.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5;
-      orbit.style.transform = 'rotateY(' + x * 22 + 'deg) rotateX(' + -y * 18 + 'deg)';
-    });
-    scene.addEventListener('pointerleave', function () { orbit.style.transform = ''; });
+    if (scene && orbit) {
+      scene.addEventListener('pointermove', function (e) {
+        var b = scene.getBoundingClientRect();
+        var x = (e.clientX - b.left) / b.width - 0.5;
+        var y = (e.clientY - b.top) / b.height - 0.5;
+        orbit.style.transform = 'rotateY(' + x * 22 + 'deg) rotateX(' + -y * 18 + 'deg)';
+      });
+      scene.addEventListener('pointerleave', function () { orbit.style.transform = ''; });
+    }
     $$('.tilt').forEach(function (card) {
       card.addEventListener('pointermove', function (e) {
-        var b = card.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5;
+        var b = card.getBoundingClientRect();
+        var x = (e.clientX - b.left) / b.width - 0.5;
+        var y = (e.clientY - b.top) / b.height - 0.5;
         card.style.transform = 'rotateY(' + x * 10 + 'deg) rotateX(' + -y * 10 + 'deg) translateZ(6px)';
       });
       card.addEventListener('pointerleave', function () { card.style.transform = ''; });
     });
   }
 
-  
-  /* Contact form: Formspree email system */
-  var form = $('#form');
-  var status = $('#status');
-  var submitBtn = $('button[type="submit"]', form);
+  /* Contact form: send directly to the existing Formspree endpoint */
+  var FORMSPREE_ENDPOINT = 'https://formspree.io/f/xqpakdry';
+  var form = $('#form'), status = $('#status'), submitBtn = $('#submitBtn');
 
-  var FORMSPREE_URL = 'https://formspree.io/f/xqpakdry';
+  if (form) {
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
 
-  form.addEventListener('submit', async function (e) {
-    e.preventDefault();
-
-    var ok = true;
-
-    $$('input, textarea', form).forEach(function (f) {
-      var bad = !f.value.trim() ||
-        (f.type === 'email' &&
-        !/^\S+@\S+\.\S+$/.test(f.value));
-
-      f.classList.toggle('bad', bad);
-      f.setAttribute('aria-invalid', bad);
-
-      if (bad) ok = false;
-    });
-
-    if (!ok) {
-      status.textContent = 'Please enter valid details.';
-      return;
-    }
-
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Sending...';
-    status.textContent = 'Sending your message...';
-
-    try {
-      var response = await fetch(FORMSPREE_URL, {
-        method: 'POST',
-        body: new FormData(form),
-        headers: {
-          'Accept': 'application/json'
-        }
+      var valid = true;
+      $$('input, textarea', form).forEach(function (field) {
+        var bad = !field.value.trim() ||
+          (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field.value.trim()));
+        field.classList.toggle('bad', bad);
+        field.setAttribute('aria-invalid', String(bad));
+        if (bad) valid = false;
       });
 
-      if (!response.ok) {
-        throw new Error('Message could not be sent.');
+      if (!valid) {
+        if (status) status.textContent = 'Please fill in all fields with valid details.';
+        return;
       }
 
-      status.textContent =
-        'Message sent successfully! Thank you.';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending…';
+      }
+      if (status) status.textContent = 'Sending your message…';
 
-      form.reset();
+      try {
+        var response = await fetch(FORMSPREE_ENDPOINT, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { 'Accept': 'application/json' }
+        });
 
-      $$('input, textarea', form).forEach(function (f) {
-        f.classList.remove('bad');
-        f.removeAttribute('aria-invalid');
-      });
+        if (response.ok) {
+          form.reset();
+          $$('input, textarea', form).forEach(function (field) {
+            field.classList.remove('bad');
+            field.setAttribute('aria-invalid', 'false');
+          });
+          if (status) status.textContent = 'Thank you! Your message has been sent successfully.';
+        } else {
+          if (status) status.textContent = 'Message could not be sent. Please try again in a moment.';
+        }
+      } catch (error) {
+        if (status) status.textContent = 'Connection problem. Please check your internet and try again.';
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Send Message';
+        }
+      }
+    });
+  }
 
-    } catch (error) {
-      status.textContent =
-        'Sorry! Something went wrong. Please try again.';
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Send Message';
-    }
-  });
-
-
-  $('#year').textContent = new Date().getFullYear();
+  var year = $('#year');
+  if (year) year.textContent = new Date().getFullYear();
 })();
